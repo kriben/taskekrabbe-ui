@@ -53,6 +53,32 @@ export default function App() {
     document.addEventListener('mouseup', onMouseUp);
   }, [bottomHeight]);
 
+  const [rightWidth, setRightWidth] = useState(240);
+  const draggingRight = useRef(false);
+  const startX = useRef(0);
+  const startWidth = useRef(0);
+
+  const onRightResizeStart = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    draggingRight.current = true;
+    startX.current = e.clientX;
+    startWidth.current = rightWidth;
+
+    const onMouseMove = (ev: MouseEvent) => {
+      if (!draggingRight.current) return;
+      const delta = startX.current - ev.clientX;
+      const newWidth = Math.min(Math.max(startWidth.current + delta, 160), window.innerWidth - 400);
+      setRightWidth(newWidth);
+    };
+    const onMouseUp = () => {
+      draggingRight.current = false;
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+    };
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp);
+  }, [rightWidth]);
+
   const handleValidate = async () => {
     await validate();
     setBottomTab('validation');
@@ -111,13 +137,25 @@ export default function App() {
           {/* Center canvas */}
           <WorkflowCanvas />
 
+          {/* Right panel resize handle */}
+          <div
+            onMouseDown={onRightResizeStart}
+            style={{
+              width: 5,
+              cursor: 'col-resize',
+              background: '#e2e8f0',
+              flexShrink: 0,
+            }}
+            title="Drag to resize"
+          />
+
           {/* Right panel */}
           <div
             style={{
-              width: 240,
-              borderLeft: '1px solid #e2e8f0',
+              width: rightWidth,
               background: '#ffffff',
               overflow: 'auto',
+              flexShrink: 0,
             }}
           >
             <TaskDetailPanel />
