@@ -23,18 +23,105 @@ from taskekrabbe_ui_backend.models import (
 )
 
 
+def _resolve_schema_ref(ref: str, schema: dict[str, Any]) -> dict[str, Any]:
+    """Resolve a $ref pointer like '#/$defs/Foo' within a JSON schema."""
+    parts = ref.lstrip("#/").split("/")
+    node = schema
+    for part in parts:
+        node = node.get(part, {})
+    return node if isinstance(node, dict) else {}
+
+
+# JSON Schema constraint keys to extract (Pydantic v2 outputs these).
+_CONSTRAINT_KEYS = frozenset({
+    "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum",
+    "multipleOf", "minLength", "maxLength", "pattern",
+    "minItems", "maxItems", "uniqueItems",
+})
+
+
+def _extract_field_schema(
+    field_name: str,
+    schema: dict[str, Any],
+) -> tuple[str | None, dict[str, Any] | None, list[Any] | None]:
+    """Extract description, constraints, and examples for a single field from the model JSON schema."""
+    props = schema.get("properties", {})
+    prop = props.get(field_name, {})
+
+    # Pydantic v2 wraps referenced types in allOf — resolve to a merged dict.
+    if "allOf" in prop:
+        merged: dict[str, Any] = {}
+        for entry in prop["allOf"]:
+            if "$ref" in entry:
+                merged.update(_resolve_schema_ref(entry["$ref"], schema))
+            else:
+                merged.update(entry)
+        # Keep top-level overrides (e.g. description on the field itself).
+        for k, v in prop.items():
+            if k != "allOf":
+                merged[k] = v
+        prop = merged
+    elif "$ref" in prop:
+        resolved = _resolve_schema_ref(prop["$ref"], schema)
+        merged = {**resolved}
+        for k, v in prop.items():
+            if k != "$ref":
+                merged[k] = v
+        prop = merged
+
+    description = prop.get("description")
+
+    constraints = {k: prop[k] for k in _CONSTRAINT_KEYS if k in prop}
+    if "enum" in prop:
+        constraints["enum"] = prop["enum"]
+
+    examples = prop.get("examples") or None
+
+    return (
+        description or None,
+        constraints or None,
+        examples,
+    )
+
+
 def _extract_fields(model_cls: type[BaseModel]) -> list[FieldInfo]:
     """Extract field info from a Pydantic model class."""
+    # Build JSON schema once for constraint / example extraction.
+    try:
+        schema = model_cls.model_json_schema()
+    except Exception:
+        schema = {}
+
     fields = []
     for name, field in model_cls.model_fields.items():
         annotation = field.annotation
         type_name = getattr(annotation, "__name__", str(annotation)) if annotation else "Any"
+
+        # Description: prefer field-level, fall back to nested model docstring.
+        description = field.description
+        if not description and isinstance(annotation, type) and issubclass(annotation, BaseModel):
+            description = annotation.__doc__
+
+        # Override / supplement with JSON schema data.
+        schema_desc, constraints, examples = _extract_field_schema(name, schema)
+        if not description:
+            description = schema_desc
+
+        # Also try field.examples (Pydantic FieldInfo attribute).
+        if not examples:
+            field_examples = getattr(field, "examples", None)
+            if field_examples:
+                examples = list(field_examples)
+
         fields.append(
             FieldInfo(
                 name=name,
                 type_name=type_name,
                 required=field.is_required(),
                 default=field.default if not field.is_required() else None,
+                description=description or None,
+                constraints=constraints,
+                examples=examples,
             )
         )
     return fields
@@ -83,6 +170,8 @@ def _inspect_task(task_cls: type[Task[Any, Any]], module_name: str, attr_name: s
         output_type_name=_type_name(output_type),
         output_fields=_extract_fields(output_type),
         timeout_seconds=task_cls.timeout_seconds,
+        input_description=input_type.__doc__ or None,
+        output_description=output_type.__doc__ or None,
     )
 
 

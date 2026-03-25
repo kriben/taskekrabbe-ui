@@ -3,6 +3,9 @@ export interface FieldInfo {
   type_name: string;
   required: boolean;
   default: unknown | null;
+  description: string | null;
+  constraints: Record<string, unknown> | null;
+  examples: unknown[] | null;
 }
 
 export interface TaskInfo {
@@ -15,6 +18,8 @@ export interface TaskInfo {
   output_type_name: string;
   output_fields: FieldInfo[];
   timeout_seconds: number | null;
+  input_description: string | null;
+  output_description: string | null;
 }
 
 export interface WorkflowNodeDef {
