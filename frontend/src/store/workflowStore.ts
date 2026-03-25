@@ -259,8 +259,10 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => ({
           });
         }
       } else {
-        // Add the field
-        const newFields = [...configData.fields, { name: fieldInfo.name, type_name: fieldInfo.type_name }];
+        // Add the field, keeping order consistent with the task's input_fields
+        const inputFieldOrder = taskData.taskInfo.input_fields.map((f) => f.name);
+        const newFields = [...configData.fields, { name: fieldInfo.name, type_name: fieldInfo.type_name }]
+          .sort((a, b) => inputFieldOrder.indexOf(a.name) - inputFieldOrder.indexOf(b.name));
         const targetHandle = taskData.taskInfo.fan_in_input ? fieldName : 'input';
         const newEdge: Edge = {
           id: `cfgedge_${existingConfigNode.id}_${taskNodeId}_${fieldName}`,
@@ -537,12 +539,14 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => ({
       const taskNode = newNodes.find((n) => n.id === taskNodeId);
       if (!taskNode) continue;
 
+      const inputFieldOrder = taskInfo.input_fields.map((f) => f.name);
       const fields = taskDef.config_fields
         .map((fieldName) => {
           const field = taskInfo.input_fields.find((f) => f.name === fieldName);
           return field ? { name: field.name, type_name: field.type_name } : null;
         })
-        .filter((f): f is { name: string; type_name: string } => f !== null);
+        .filter((f): f is { name: string; type_name: string } => f !== null)
+        .sort((a, b) => inputFieldOrder.indexOf(a.name) - inputFieldOrder.indexOf(b.name));
 
       if (fields.length === 0) continue;
 
