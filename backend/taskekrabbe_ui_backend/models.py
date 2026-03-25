@@ -12,6 +12,9 @@ class FieldInfo(BaseModel):
     type_name: str
     required: bool
     default: Any | None = None
+    description: str | None = None
+    constraints: dict[str, Any] | None = None
+    examples: list[Any] | None = None
 
 
 class TaskInfo(BaseModel):
@@ -24,6 +27,8 @@ class TaskInfo(BaseModel):
     output_type_name: str
     output_fields: list[FieldInfo]
     timeout_seconds: float | None = None
+    input_description: str | None = None
+    output_description: str | None = None
 
 
 class WorkflowNodeDef(BaseModel):

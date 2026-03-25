@@ -1,29 +1,38 @@
 import { useWorkflowStore } from '../store/workflowStore';
 import type { TaskNodeData, ConfigNodeData, FieldInfo } from '../types';
+import { FieldTooltip } from './FieldTooltip';
 
-function FieldList({ fields, label }: { fields: FieldInfo[]; label: string }) {
+function FieldList({ fields, label, modelDescription }: { fields: FieldInfo[]; label: string; modelDescription?: string | null }) {
   return (
     <div style={{ marginBottom: 12 }}>
       <div style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', marginBottom: 4 }}>
         {label}
       </div>
-      {fields.map((f) => (
-        <div
-          key={f.name}
-          style={{
-            padding: '3px 0',
-            fontSize: 12,
-            display: 'flex',
-            justifyContent: 'space-between',
-            borderBottom: '1px solid #f1f5f9',
-          }}
-        >
-          <span>
-            {f.name}
-            {!f.required && <span style={{ color: '#cbd5e1' }}>?</span>}
-          </span>
-          <span style={{ color: '#2563eb' }}>{f.type_name}</span>
+      {modelDescription && (
+        <div style={{ fontSize: 11, color: '#64748b', fontStyle: 'italic', marginBottom: 6 }}>
+          {modelDescription}
         </div>
+      )}
+      {fields.map((f) => (
+        <FieldTooltip key={f.name} field={f}>
+          <div
+            style={{
+              padding: '3px 0',
+              fontSize: 12,
+              display: 'flex',
+              justifyContent: 'space-between',
+              borderBottom: '1px solid #f1f5f9',
+              cursor: f.description ? 'help' : undefined,
+            }}
+          >
+            <span>
+              {f.name}
+              {!f.required && <span style={{ color: '#cbd5e1' }}>?</span>}
+              {f.description && <span style={{ color: '#94a3b8', fontSize: 10, marginLeft: 3 }}>i</span>}
+            </span>
+            <span style={{ color: '#2563eb' }}>{f.type_name}</span>
+          </div>
+        </FieldTooltip>
       ))}
     </div>
   );
@@ -97,8 +106,8 @@ export function TaskDetailPanel() {
         {taskInfo.import_path}
       </div>
 
-      <FieldList fields={taskInfo.input_fields} label={`Input: ${taskInfo.input_type_name}`} />
-      <FieldList fields={taskInfo.output_fields} label={`Output: ${taskInfo.output_type_name}`} />
+      <FieldList fields={taskInfo.input_fields} label={`Input: ${taskInfo.input_type_name}`} modelDescription={taskInfo.input_description} />
+      <FieldList fields={taskInfo.output_fields} label={`Output: ${taskInfo.output_type_name}`} modelDescription={taskInfo.output_description} />
 
       {taskInfo.timeout_seconds && (
         <div style={{ fontSize: 12, color: '#64748b', marginBottom: 8 }}>

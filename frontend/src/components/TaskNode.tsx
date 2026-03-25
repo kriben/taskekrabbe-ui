@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import type { TaskNodeData } from '../types';
+import { FieldTooltip } from './FieldTooltip';
 
 export const TaskNode = memo(function TaskNode({ data, selected }: NodeProps) {
   const taskData = data as unknown as TaskNodeData;
@@ -39,23 +40,27 @@ export const TaskNode = memo(function TaskNode({ data, selected }: NodeProps) {
           <div style={{ fontSize: 9, color: '#94a3b8', textTransform: 'uppercase' }}>In</div>
           {taskInfo.fan_in_input ? (
             taskInfo.input_fields.map((f) => (
-              <div key={f.name} style={{ position: 'relative', fontSize: 11 }}>
-                <Handle
-                  type="target"
-                  position={Position.Left}
-                  id={f.name}
-                  style={{
-                    background: '#2563eb',
-                    width: 8,
-                    height: 8,
-                    left: -16,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                  }}
-                  title={`${f.name}: ${f.type_name}`}
-                />
-                {f.name}: <span style={{ color: '#3b82f6' }}>{f.type_name}</span>
-              </div>
+              <FieldTooltip key={f.name} field={f}>
+                <div style={{ position: 'relative', fontSize: 11 }}>
+                  <Handle
+                    type="target"
+                    position={Position.Left}
+                    id={f.name}
+                    style={{
+                      background: '#2563eb',
+                      width: 8,
+                      height: 8,
+                      left: -16,
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                    }}
+                  />
+                  <span style={{ borderBottom: f.description ? '1px dashed #94a3b8' : undefined }}>
+                    {f.name}
+                  </span>
+                  : <span style={{ color: '#3b82f6' }}>{f.type_name}</span>
+                </div>
+              </FieldTooltip>
             ))
           ) : (
             <div style={{ position: 'relative' }}>
@@ -80,24 +85,28 @@ export const TaskNode = memo(function TaskNode({ data, selected }: NodeProps) {
           <div style={{ fontSize: 9, color: '#94a3b8', textTransform: 'uppercase' }}>Out</div>
           {taskInfo.output_type_name === 'Outputs' ? (
             taskInfo.output_fields.map((f) => (
-              <div key={f.name} style={{ position: 'relative', fontSize: 11 }}>
-                <Handle
-                  type="source"
-                  position={Position.Right}
-                  id={f.name}
-                  style={{
-                    background: '#ea580c',
-                    width: 8,
-                    height: 8,
-                    right: -16,
-                    left: 'auto',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                  }}
-                  title={`${f.name}: ${f.type_name}`}
-                />
-                {f.name}: <span style={{ color: '#ea580c' }}>{f.type_name}</span>
-              </div>
+              <FieldTooltip key={f.name} field={f}>
+                <div style={{ position: 'relative', fontSize: 11 }}>
+                  <Handle
+                    type="source"
+                    position={Position.Right}
+                    id={f.name}
+                    style={{
+                      background: '#ea580c',
+                      width: 8,
+                      height: 8,
+                      right: -16,
+                      left: 'auto',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                    }}
+                  />
+                  <span style={{ borderBottom: f.description ? '1px dashed #94a3b8' : undefined }}>
+                    {f.name}
+                  </span>
+                  : <span style={{ color: '#ea580c' }}>{f.type_name}</span>
+                </div>
+              </FieldTooltip>
             ))
           ) : (
             <div style={{ position: 'relative' }}>
